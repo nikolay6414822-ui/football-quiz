@@ -305,6 +305,10 @@
       text-shadow: 0 0 30px rgba(251,191,36,0.8);
       animation: zoomBounce 1s infinite alternate;
     }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
     @keyframes zoomBounce {
       from { transform: scale(0.9); }
       to { transform: scale(1.1); }
@@ -317,7 +321,7 @@
     <div class="scoreboard">
       <div class="score-team red">🔴 КРАСНЫЕ: <span class="score-digits" id="scoreRed">0</span></div>
       <div style="color:var(--gold); font-weight:800; font-size:1.2rem;">VS</div>
-      <div class="score-team blue">🔵 СИННИЕ: <span class="score-digits" id="scoreBlue">0</span></div>
+      <div class="score-team blue">🔵 СИНИЕ: <span class="score-digits" id="scoreBlue">0</span></div>
     </div>
     <div id="turnBadge" class="turn-badge red">Ход: КРАСНЫЕ 🔴</div>
   </header>
@@ -373,7 +377,7 @@
       { id: "r5", team: "red",  num: 5, col: 2, row: 2, label: "ПЗ №5",      img: "images/player_red_5.png" },
       { id: "r6", team: "red",  num: 6, col: 2, row: 4, label: "Защ №6",     img: "images/player_red_6.png" },
       { id: "r7", team: "red",  num: 7, col: 4, row: 3, label: "АПЗ №7",     img: "images/player_red_7.png" },
-      { id: "r8", team: "red",  num: 8, col: 3, row: 1, label: "ЦПЗ №8",     img: "images/player_red_8.png" },
+      { id: "r8", team: "red",  num: 8, col: 4, row: 1, label: "ЦПЗ №8",     img: "images/player_red_8.png" },
       { id: "r9", team: "red",  num: 9, col: 5, row: 2, label: "Форвард №9", img: "images/player_red_9.png" },
 
       // Синие (blue)
@@ -463,19 +467,20 @@
       ball.style.top = `${top}px`;
     }
 
-
-    // Подсветка доступных пасов
+    // Подсветка доступных пасов и удара по воротам
     function highlightPlayableCells() {
       document.querySelectorAll(".cell").forEach(cell => {
         cell.classList.remove("playable");
         cell.onclick = null;
       });
 
+      const forwardDir = currentTurn === "red" ? 1 : -1;
       const adj = [
-        { dc: 1, dr: 0 }, { dc: -1, dr: 0 },
-        { dc: 0, dr: 1 }, { dc: 0, dr: -1 },
-        { dc: 1, dr: 1 }, { dc: 1, dr: -1 },
-        { dc: -1, dr: 1 }, { dc: -1, dr: -1 }
+        { dc: forwardDir, dr: 0 },  // прямо вперёд (в том числе удар по воротам)
+        { dc: forwardDir, dr: -1 }, // вперёд-вверх
+        { dc: forwardDir, dr: 1 },  // вперёд-вниз
+        { dc: 0, dr: -1 },          // вверх (поперёк)
+        { dc: 0, dr: 1 }            // вниз (поперёк)
       ];
 
       adj.forEach(offset => {
@@ -484,7 +489,11 @@
 
         if (nc >= 0 && nc < 7 && nr >= 0 && nr < 5) {
           const targetPlayer = PLAYERS.find(p => p.col === nc && p.row === nr);
-          if (targetPlayer && targetPlayer.team === currentTurn) {
+          const isEnemyGoal =
+            (currentTurn === "red" && nc === 6 && nr === 2) ||
+            (currentTurn === "blue" && nc === 0 && nr === 2);
+
+          if (targetPlayer && (targetPlayer.team === currentTurn || isEnemyGoal)) {
             const cell = document.querySelector(`.cell[data-col='${nc}'][data-row='${nr}']`);
             if (cell) {
               cell.classList.add("playable");
@@ -503,7 +512,7 @@
     function openQuestionModal(player) {
       const isGoalStrike = (currentTurn === "red" && player.col === 6) || (currentTurn === "blue" && player.col === 0);
       const level = isGoalStrike ? "hard" : (player.num > 5 ? "medium" : "easy");
-      
+
       const pool = QUESTIONS[level];
       const qData = pool[Math.floor(Math.random() * pool.length)];
 
@@ -565,7 +574,7 @@
     function updateTurnBadge() {
       const badge = document.getElementById("turnBadge");
       badge.className = `turn-badge ${currentTurn}`;
-      badge.textContent = `Ход: ${currentTurn === "red" ? "КРАСНЫЕ 🔴" : "СИННИЕ 🔵"}`;
+      badge.textContent = `Ход: ${currentTurn === "red" ? "КРАСНЫЕ 🔴" : "СИНИЕ 🔵"}`;
     }
 
     function showGoalOverlay(title) {
