@@ -304,6 +304,8 @@
       color: #fbbf24;
       text-shadow: 0 0 30px rgba(251,191,36,0.8);
       animation: zoomBounce 1s infinite alternate;
+      text-align: center;
+      padding: 0 16px;
     }
     @keyframes fadeIn {
       from { opacity: 0; }
@@ -396,6 +398,7 @@
     let currentTurn = "red"; // "red" или "blue"
     let ballPos = { col: 3, row: 2 }; // Старт в центре поля (3, 2)
     let selectedTarget = null;
+    let lastQuestionText = "";
 
     // Звук удара по мячу
     function playKickSound() {
@@ -504,6 +507,13 @@
       });
     }
 
+    function pickQuestion(level, excludeText = "") {
+      const pool = QUESTIONS[level];
+      const filtered = excludeText ? pool.filter(item => item.q !== excludeText) : pool;
+      const source = filtered.length > 0 ? filtered : pool;
+      return source[Math.floor(Math.random() * source.length)];
+    }
+
     function onCellClick(col, row, player) {
       selectedTarget = { col, row, player };
       openQuestionModal(player);
@@ -513,10 +523,12 @@
       const isGoalStrike = (currentTurn === "red" && player.col === 6) || (currentTurn === "blue" && player.col === 0);
       const level = isGoalStrike ? "hard" : (player.num > 5 ? "medium" : "easy");
 
-      const pool = QUESTIONS[level];
-      const qData = pool[Math.floor(Math.random() * pool.length)];
+      const qData = pickQuestion(level);
+      lastQuestionText = qData.q;
 
-      document.getElementById("qHeader").textContent = isGoalStrike ? "🎯 РЕШАЮЩИЙ УДАР ПО ВОРОТАМ!" : `Пас на игрока №${player.num} (${level.toUpperCase()})`;
+      document.getElementById("qHeader").textContent = isGoalStrike
+        ? `🎯 УДАР ПО ВОРОТАМ! (${currentTurn === "red" ? "КРАСНЫЕ 🔴" : "СИНИЕ 🔵"})`
+        : `Пас на игрока №${player.num} (${level.toUpperCase()})`;
       document.getElementById("qText").textContent = qData.q;
 
       const grid = document.getElementById("optionsGrid");
@@ -533,6 +545,29 @@
       document.getElementById("qModal").classList.add("open");
     }
 
+    // Ответный вопрос для вратаря (сейв)
+    function openSaveModal() {
+      const defenderTeam = currentTurn === "red" ? "blue" : "red";
+      const defenderName = defenderTeam === "red" ? "КРАСНЫХ 🔴" : "СИНИХ 🔵";
+      const qData = pickQuestion("hard", lastQuestionText);
+
+      document.getElementById("qHeader").textContent = `🧤 СЕЙВ ВРАТАРЯ ${defenderName}! ОТВЕЧАЕТ ВРАТАРЬ`;
+      document.getElementById("qText").textContent = qData.q;
+
+      const grid = document.getElementById("optionsGrid");
+      grid.innerHTML = "";
+
+      qData.a.forEach((opt, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "option-btn";
+        btn.textContent = opt;
+        btn.onclick = () => handleSaveAnswer(idx === qData.c);
+        grid.appendChild(btn);
+      });
+
+      document.getElementById("qModal").classList.add("open");
+    }
+
     function handleAnswer(isCorrect, isGoalStrike) {
       document.getElementById("qModal").classList.remove("open");
 
@@ -542,11 +577,9 @@
         updateBallPosition();
 
         if (isGoalStrike) {
-          showGoalOverlay("ГОООЛ! ⚽");
-          scores[currentTurn]++;
-          document.getElementById(`score${currentTurn.charAt(0).toUpperCase() + currentTurn.slice(1)}`).textContent = scores[currentTurn];
-          ballPos = { col: 3, row: 2 }; // Сброс в центр поля
-          setTimeout(updateBallPosition, 1000);
+          // Мяч летит в ворота — даём вратарю шанс отбить
+          setTimeout(openSaveModal, 600);
+          return;
         }
       } else {
         // ПЕРЕХВАТ: мяч отскакивает к ближайшему сопернику
@@ -569,6 +602,28 @@
       }
 
       setTimeout(highlightPlayableCells, 1200);
+    }
+
+    function handleSaveAnswer(isSaved) {
+      document.getElementById("qModal").classList.remove("open");
+
+      if (isSaved) {
+        // Вратарь ответил верно — отбил мяч, ход переходит к его команде
+        showGoalOverlay("СЕЙВ ВРАТАРЯ! 🧤");
+        currentTurn = currentTurn === "red" ? "blue" : "red";
+        updateTurnBadge();
+        setTimeout(highlightPlayableCells, 1200);
+      } else {
+        // Вратарь ошибся — гол!
+        showGoalOverlay("ГОООЛ! ⚽");
+        scores[currentTurn]++;
+        document.getElementById(`score${currentTurn.charAt(0).toUpperCase() + currentTurn.slice(1)}`).textContent = scores[currentTurn];
+        ballPos = { col: 3, row: 2 }; // Сброс в центр поля
+        setTimeout(() => {
+          updateBallPosition();
+          highlightPlayableCells();
+        }, 1000);
+      }
     }
 
     function updateTurnBadge() {
