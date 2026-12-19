@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Футбол Знаний — Тактическая Викторина 7×5</title>
+  <style>
+    :root {
+      --bg: #091e11;
+      --panel: #0d2d1a;
+      --gold: #f59e0b;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --text: #f8fafc;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #0f3c22 0%, var(--bg) 80%);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 24px;
+      background: rgba(13, 45, 26, 0.9);
+      border-bottom: 2px solid rgba(245, 158, 11, 0.3);
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 1.4rem;
+      font-weight: 900;
+      color: var(--gold);
+      text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+    }
+
+    .scoreboard {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: #07190e;
+      padding: 6px 18px;
+      border-radius: 30px;
+      border: 1px solid rgba(255,255,255,0.15);
+      box-shadow: inset 0 2px 10px rgba(0,0,0,0.5);
+    }
+
+    .score-team {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 1.1rem;
+    }
+    .score-team.red { color: #fca5a5; }
+    .score-team.blue { color: #93c5fd; }
+
+    .score-digits {
+      font-size: 1.6rem;
+      font-weight: 900;
+      font-family: monospace;
+      background: #111;
+      padding: 2px 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(255,255,255,0.1);
+      color: #fff;
+    }
+
+    .turn-badge {
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-weight: 800;
+      font-size: 0.95rem;
+      animation: pulse 1.5s infinite;
+    }
+    .turn-badge.red { background: var(--red); color: white; }
+    .turn-badge.blue { background: var(--blue); color: white; }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.04); opacity: 0.9; }
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      position: relative;
+    }
+
+    /* СТАДИОН И СЕТКА */
+    .stadium-container {
+      position: relative;
+      width: 100%;
+      max-width: 1200px;
+      aspect-ratio: 16 / 9;
+      background: url('images/field.jpeg') no-repeat center/cover;
+      border-radius: 16px;
+      box-shadow: 0 15px 40px rgba(0,0,0,0.6), inset 0 0 50px rgba(0,0,0,0.4);
+      border: 4px solid #14532d;
+      overflow: hidden;
+    }
+
+    .grid-overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      grid-template-rows: repeat(5, 1fr);
+    }
+
+    .cell {
+      position: relative;
+      border: 1px dashed rgba(255, 255, 255, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+      cursor: default;
+    }
+
+    /* Подсветка доступных пасов */
+    .cell.playable {
+      border: 2px solid #fbbf24;
+      background: rgba(251, 191, 36, 0.18);
+      cursor: pointer;
+      animation: cellGlow 1.2s infinite alternate;
+    }
+    .cell.playable:hover {
+      background: rgba(251, 191, 36, 0.35);
+      transform: scale(0.98);
+    }
+
+    @keyframes cellGlow {
+      from { box-shadow: inset 0 0 10px rgba(251,191,36,0.3); }
+      to { box-shadow: inset 0 0 20px rgba(251,191,36,0.7); }
+    }
+
+    /* Фигурка игрока */
+    .player-wrapper {
+      position: relative;
+      width: 80%;
+      height: 80%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      pointer-events: none;
+    }
+
+    .player-img {
+      max-height: 85%;
+      object-fit: contain;
+      filter: drop-shadow(0 6px 8px rgba(0,0,0,0.5));
+      transition: transform 0.2s;
+    }
+
+    .player-wrapper:hover .player-img {
+      transform: translateY(-4px) scale(1.05);
+    }
+
+    .player-label {
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-top: -2px;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+      z-index: 2;
+    }
+    .player-label.red { background: rgba(239, 68, 68, 0.85); color: white; }
+    .player-label.blue { background: rgba(59, 130, 246, 0.85); color: white; }
+
+    /* МЯЧ */
+    .ball {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      background: url('images/ball.png') no-repeat center/contain;
+      filter: drop-shadow(0 4px 6px rgba(0,0,0,0.6));
+      z-index: 10;
+      transition: transform 0.8s cubic-bezier(0.25, 1, 0.5, 1), left 0.8s cubic-bezier(0.25, 1, 0.5, 1), top 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+    }
+
+    /* МОДАЛЬНОЕ ОКНО ВОПРОСА */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 15, 8, 0.85);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+
+    .modal.open { display: flex; }
+
+    .question-box {
+      background: linear-gradient(135deg, #0d2d1a, #07190e);
+      border: 3px solid var(--gold);
+      border-radius: 24px;
+      width: 100%;
+      max-width: 640px;
+      padding: 28px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+      text-align: center;
+      transform: scale(0.9);
+      transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .modal.open .question-box { transform: scale(1); }
+
+    .q-header {
+      font-size: 0.9rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 12px;
+      letter-spacing: 0.05em;
+    }
+
+    .q-text {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-bottom: 24px;
+      line-height: 1.4;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .option-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 2px solid rgba(255, 255, 255, 0.15);
+      color: #fff;
+      padding: 14px 20px;
+      border-radius: 14px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .option-btn:hover {
+      background: rgba(245, 158, 11, 0.12);
+      border-color: var(--gold);
+      transform: translateY(-1px);
+    }
+
+    /* РЕЗУЛЬТАТ ГОЛА / СЕЙВА */
+    .goal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.85);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+    }
+    .goal-overlay.open { display: flex; animation: fadeIn 0.4s; }
+    .goal-title {
+      font-size: 5rem;
+      font-weight: 900;
+      color: #fbbf24;
+      text-shadow: 0 0 30px rgba(251,191,36,0.8);
+      animation: zoomBounce 1s infinite alternate;
+    }
+    @keyframes zoomBounce {
+      from { transform: scale(0.9); }
+      to { transform: scale(1.1); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">⚽ ФУТБОЛ ЗНАНИЙ • 7×5</div>
+    <div class="scoreboard">
+      <div class="score-team red">🔴 КРАСНЫЕ: <span class="score-digits" id="scoreRed">0</span></div>
+      <div style="color:var(--gold); font-weight:800; font-size:1.2rem;">VS</div>
+      <div class="score-team blue">🔵 СИННИЕ: <span class="score-digits" id="scoreBlue">0</span></div>
+    </div>
+    <div id="turnBadge" class="turn-badge red">Ход: КРАСНЫЕ 🔴</div>
+  </header>
+
+  <main>
+    <div class="stadium-container" id="stadium">
+      <div class="grid-overlay" id="grid"></div>
+      <div class="ball" id="ball"></div>
+    </div>
+  </main>
+
+  <div class="modal" id="qModal">
+    <div class="question-box">
+      <div class="q-header" id="qHeader">Вопрос на пас</div>
+      <div class="q-text" id="qText">Какое устройство компьютера обрабатывает информацию?</div>
+      <div class="options-grid" id="optionsGrid"></div>
+    </div>
+  </div>
+
+  <div class="goal-overlay" id="goalOverlay" onclick="closeGoalOverlay()">
+    <div class="goal-title" id="goalTitle">ГОООЛ!</div>
+    <p style="font-size:1.5rem; margin-top:20px;">Нажмите в любом месте, чтобы продолжить</p>
+  </div>
+
+  <script>
+    // База вопросов по уровням
+    const QUESTIONS = {
+      easy: [
+        { q: "Что из этого является устройством ввода?", a: ["Клавиатура", "Монитор", "Принтер", "Процессор"], c: 0 },
+        { q: "Как называется мозг компьютера?", a: ["Процессор (ЦП)", "Жесткий диск", "Оперативная память", "Видеокарта"], c: 0 },
+        { q: "Какая клавиша стирает символ слева от курсора?", a: ["Backspace", "Delete", "Enter", "Space"], c: 0 }
+      ],
+      medium: [
+        { q: "Чему равен 1 Мегабайт в Килобайтах?", a: ["1024 Кбайт", "1000 Кбайт", "512 Кбайт", "2048 Кбайт"], c: 0 },
+        { q: "Какое расширение обычно имеет текстовый документ?", a: [".txt", ".exe", ".jpg", ".mp3"], c: 0 },
+        { q: "Какая программа является браузером?", a: ["Google Chrome", "Adobe Photoshop", "Microsoft Word", "Windows Media"], c: 0 }
+      ],
+      hard: [
+        { q: "Какая из этих систем счисления является двоичной?", a: ["0 и 1", "0..9", "0..15", "Римская"], c: 0 },
+        { q: "Что такое фишинг в сети?", a: ["Кража данных через поддельные сайты", "Скачивание файлов", "Обновление ПО", "Поиск в Google"], c: 0 },
+        { q: "Что делает операционная система?", a: ["Управляет ресурсами компьютера", "Создает сайты", "Только открывает игры", "Печатает текст"], c: 0 }
+      ]
+    };
+
+    // 9 игроков Красных и 9 Синих (строго по сетке 7х5)
+    // Координаты: col (0..6), row (0..4)
+const PLAYERS = [
+  // Красные (red)
+  { id: "r1",  team: "red",  num: 1,  col: 0, row: 2, label: "Вратарь №1", img: "images/player_red_1.png" },
+  { id: "r2",  team: "red",  num: 2,  col: 1, row: 1, label: "Защ №2",     img: "images/player_red_2.png" },
+  { id: "r3",  team: "red",  num: 3,  col: 1, row: 3, label: "Защ №3",     img: "images/player_red_3.png" },
+  { id: "r4",  team: "red",  num: 4,  col: 2, row: 0, label: "ПЗ №4",      img: "images/player_red_4.png" },
+  { id: "r5",  team: "red",  num: 5,  col: 2, row: 2, label: "ПЗ №5",      img: "images/player_red_5.png" },
+  { id: "r6",  team: "red",  num: 6,  col: 2, row: 4, label: "Защ №6",     img: "images/player_red_6.png" },
+  { id: "r8",  team: "red",  num: 8,  col: 3, row: 1, label: "ЦПЗ №8",     img: "images/player_red_8.png" },
+  { id: "r10", team: "red",  num: 10, col: 4, row: 3, label: "АПЗ №10",    img: "images/player_red_10.png" },
+  { id: "r9",  team: "red",  num: 9,  col: 5, row: 2, label: "Форвард №9", img: "images/player_red_9.png" },
+
+  // Синие (blue)
+  { id: "b1",  team: "blue", num: 1,  col: 6, row: 2, label: "Вратарь №1", img: "images/player_blue_1.png" },
+  { id: "b2",  team: "blue", num: 2,  col: 5, row: 1, label: "Защ №2",     img: "images/player_blue_2.png" },
+  { id: "b3",  team: "blue", num: 3,  col: 5, row: 3, label: "Защ №3",     img: "images/player_blue_3.png" },
+  { id: "b4",  team: "blue", num: 4,  col: 4, row: 0, label: "ПЗ №4",      img: "images/player_blue_4.png" },
+  { id: "b5",  team: "blue", num: 5,  col: 4, row: 2, label: "ПЗ №5",      img: "images/player_blue_5.png" },
+  { id: "b6",  team: "blue", num: 6,  col: 4, row: 4, label: "Защ №6",     img: "images/player_blue_6.png" },
+  { id: "b8",  team: "blue", num: 8,  col: 3, row: 3, label: "ЦПЗ №8",     img: "images/player_blue_8.png" },
+  { id: "b10", team: "blue", num: 10, col: 2, row: 3, label: "АПЗ №10",    img: "images/player_blue_10.png" },
+  { id: "b9",  team: "blue", num: 9,  col: 1, row: 2, label: "Форвард №9", img: "images/player_blue_9.png" }
+];
+
+
+    let scores = { red: 0, blue: 0 };
+    let currentTurn = "red"; // "red" или "blue"
+    let ballPos = { col: 3, row: 2 }; // Старт в центре поля (3, 2)
+    let selectedTarget = null;
+
+    // Звук удара по мячу
+    function playKickSound() {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(140, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(45, ctx.currentTime + 0.15);
+      gain.gain.setValueAtTime(0.5, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.16);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.17);
+    }
+
+    function initGrid() {
+      const grid = document.getElementById("grid");
+      grid.innerHTML = "";
+
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 7; c++) {
+          const cell = document.createElement("div");
+          cell.className = "cell";
+          cell.dataset.col = c;
+          cell.dataset.row = r;
+
+          const player = PLAYERS.find(p => p.col === c && p.row === r);
+          if (player) {
+            cell.innerHTML = `
+              <div class="player-wrapper">
+                <img src="${player.img}" class="player-img" alt="${player.label}">
+                <div class="player-label ${player.team}">${player.label}</div>
+              </div>
+            `;
+          }
+          grid.appendChild(cell);
+        }
+      }
+      updateBallPosition();
+      highlightPlayableCells();
+    }
+
+    function updateBallPosition() {
+      const stadium = document.getElementById("stadium");
+      const ball = document.getElementById("ball");
+      const w = stadium.clientWidth / 7;
+      const h = stadium.clientHeight / 5;
+
+      const left = ballPos.col * w + w / 2 - 22;
+      const top = ballPos.row * h + h / 2 - 22;
+
+      ball.style.left = `${left}px`;
+      ball.style.top = `${top}px`;
+    }
+
+    // Подсветка доступных пасов
+    function highlightPlayableCells() {
+      document.querySelectorAll(".cell").forEach(cell => {
+        cell.classList.remove("playable");
+        cell.onclick = null;
+      });
+
+      const adj = [
+        { dc: 1, dr: 0 }, { dc: -1, dr: 0 },
+        { dc: 0, dr: 1 }, { dc: 0, dr: -1 },
+        { dc: 1, dr: 1 }, { dc: 1, dr: -1 },
+        { dc: -1, dr: 1 }, { dc: -1, dr: -1 }
+      ];
+
+      adj.forEach(offset => {
+        const nc = ballPos.col + offset.dc;
+        const nr = ballPos.row + offset.dr;
+
+        if (nc >= 0 && nc < 7 && nr >= 0 && nr < 5) {
+          const targetPlayer = PLAYERS.find(p => p.col === nc && p.row === nr);
+          if (targetPlayer && targetPlayer.team === currentTurn) {
+            const cell = document.querySelector(`.cell[data-col='${nc}'][data-row='${nr}']`);
+            if (cell) {
+              cell.classList.add("playable");
+              cell.onclick = () => onCellClick(nc, nr, targetPlayer);
+            }
+          }
+        }
+      });
+    }
+
+    function onCellClick(col, row, player) {
+      selectedTarget = { col, row, player };
+      openQuestionModal(player);
+    }
+
+    function openQuestionModal(player) {
+      const isGoalStrike = (currentTurn === "red" && player.col === 6) || (currentTurn === "blue" && player.col === 0);
+      const level = isGoalStrike ? "hard" : (player.num > 5 ? "medium" : "easy");
+      
+      const pool = QUESTIONS[level];
+      const qData = pool[Math.floor(Math.random() * pool.length)];
+
+      document.getElementById("qHeader").textContent = isGoalStrike ? "🎯 РЕШАЮЩИЙ УДАР ПО ВОРОТАМ!" : `Пас на игрока №${player.num} (${level.toUpperCase()})`;
+      document.getElementById("qText").textContent = qData.q;
+
+      const grid = document.getElementById("optionsGrid");
+      grid.innerHTML = "";
+
+      qData.a.forEach((opt, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "option-btn";
+        btn.textContent = opt;
+        btn.onclick = () => handleAnswer(idx === qData.c, isGoalStrike);
+        grid.appendChild(btn);
+      });
+
+      document.getElementById("qModal").classList.add("open");
+    }
+
+    function handleAnswer(isCorrect, isGoalStrike) {
+      document.getElementById("qModal").classList.remove("open");
+
+      if (isCorrect) {
+        playKickSound();
+        ballPos = { col: selectedTarget.col, row: selectedTarget.row };
+        updateBallPosition();
+
+        if (isGoalStrike) {
+          showGoalOverlay("ГОООЛ! ⚽");
+          scores[currentTurn]++;
+          document.getElementById(`score${currentTurn.charAt(0).toUpperCase() + currentTurn.slice(1)}`).textContent = scores[currentTurn];
+          ballPos = { col: 3, row: 2 }; // Сброс в центр поля
+          setTimeout(updateBallPosition, 1000);
+        }
+      } else {
+        // ПЕРЕХВАТ: мяч отскакивает к ближайшему сопернику
+        const opponents = PLAYERS.filter(p => p.team !== currentTurn);
+        let closest = opponents[0];
+        let minDist = 999;
+        opponents.forEach(p => {
+          const dist = Math.abs(p.col - selectedTarget.col) + Math.abs(p.row - selectedTarget.row);
+          if (dist < minDist) {
+            minDist = dist;
+            closest = p;
+          }
+        });
+
+        ballPos = { col: closest.col, row: closest.row };
+        updateBallPosition();
+        showGoalOverlay("ПЕРЕХВАТ МЯЧА! ⛔");
+        currentTurn = currentTurn === "red" ? "blue" : "red";
+        updateTurnBadge();
+      }
+
+      setTimeout(highlightPlayableCells, 1200);
+    }
+
+    function updateTurnBadge() {
+      const badge = document.getElementById("turnBadge");
+      badge.className = `turn-badge ${currentTurn}`;
+      badge.textContent = `Ход: ${currentTurn === "red" ? "КРАСНЫЕ 🔴" : "СИННИЕ 🔵"}`;
+    }
+
+    function showGoalOverlay(title) {
+      document.getElementById("goalTitle").textContent = title;
+      document.getElementById("goalOverlay").classList.add("open");
+    }
+
+    function closeGoalOverlay() {
+      document.getElementById("goalOverlay").classList.remove("open");
+    }
+
+    window.addEventListener("resize", updateBallPosition);
+    initGrid();
+  </script>
+</body>
+</html>
