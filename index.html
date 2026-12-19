@@ -11,6 +11,7 @@
       --gold: #f59e0b;
       --red: #ef4444;
       --blue: #3b82f6;
+      --green: #22c55e;
       --text: #f8fafc;
     }
 
@@ -29,6 +30,8 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
       padding: 12px 24px;
       background: rgba(13, 45, 26, 0.9);
       border-bottom: 2px solid rgba(245, 158, 11, 0.3);
@@ -39,7 +42,7 @@
       display: flex;
       align-items: center;
       gap: 12px;
-      font-size: 1.4rem;
+      font-size: 1.35rem;
       font-weight: 900;
       color: var(--gold);
       text-shadow: 0 2px 4px rgba(0,0,0,0.5);
@@ -77,6 +80,12 @@
       color: #fff;
     }
 
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
     .turn-badge {
       padding: 6px 14px;
       border-radius: 20px;
@@ -86,6 +95,22 @@
     }
     .turn-badge.red { background: var(--red); color: white; }
     .turn-badge.blue { background: var(--blue); color: white; }
+
+    .icon-btn {
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      color: var(--gold);
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .icon-btn:hover {
+      background: rgba(245, 158, 11, 0.3);
+      transform: translateY(-1px);
+    }
 
     @keyframes pulse {
       0%, 100% { transform: scale(1); opacity: 1; }
@@ -216,7 +241,7 @@
       transition: transform 0.8s cubic-bezier(0.25, 1, 0.5, 1), left 0.8s cubic-bezier(0.25, 1, 0.5, 1), top 0.8s cubic-bezier(0.25, 1, 0.5, 1);
     }
 
-    /* МОДАЛЬНОЕ ОКНО ВОПРОСА И СТАРТА */
+    /* МОДАЛЬНЫЕ ОКНА */
     .modal {
       position: fixed;
       inset: 0;
@@ -227,6 +252,7 @@
       justify-content: center;
       z-index: 100;
       padding: 16px;
+      overflow-y: auto;
     }
 
     .modal.open { display: flex; }
@@ -242,6 +268,12 @@
       text-align: center;
       transform: scale(0.9);
       transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+    .question-box.wide {
+      max-width: 780px;
+      text-align: left;
     }
     .modal.open .question-box { transform: scale(1); }
 
@@ -265,7 +297,7 @@
       display: grid;
       grid-template-columns: 1fr;
       gap: 12px;
-      margin-bottom: 20px;
+      margin-bottom: 12px;
     }
 
     .option-btn {
@@ -280,10 +312,24 @@
       cursor: pointer;
       transition: all 0.2s;
     }
-    .option-btn:hover {
+    .option-btn:hover:not(:disabled) {
       background: rgba(245, 158, 11, 0.12);
       border-color: var(--gold);
       transform: translateY(-1px);
+    }
+    .option-btn.correct {
+      background: rgba(34, 197, 94, 0.35);
+      border-color: var(--green);
+      color: #fff;
+    }
+    .option-btn.wrong {
+      background: rgba(239, 68, 68, 0.35);
+      border-color: var(--red);
+      color: #fff;
+    }
+    .option-btn:disabled {
+      cursor: default;
+      opacity: 0.95;
     }
 
     .start-buttons {
@@ -315,6 +361,143 @@
       background: linear-gradient(135deg, #f59e0b, #b45309);
       color: #07190e;
     }
+    .start-btn.ghost {
+      width: 100%;
+      margin-top: 12px;
+      padding: 12px 16px;
+      font-size: 1rem;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: var(--gold);
+    }
+
+    .bank-status-line {
+      margin-top: 10px;
+      font-size: 0.88rem;
+      color: #cbd5e1;
+    }
+
+    /* ОКНО БАЗЫ ВОПРОСОВ / ИИ */
+    .bank-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      gap: 10px;
+    }
+    .bank-title h2 {
+      font-size: 1.25rem;
+      color: var(--gold);
+    }
+    .close-x {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: #fff;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+    .close-x:hover { border-color: var(--gold); }
+
+    .bank-section {
+      background: rgba(0,0,0,0.28);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .bank-section h3 {
+      font-size: 0.98rem;
+      color: #fbbf24;
+      margin-bottom: 10px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    @media (max-width: 600px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      margin-bottom: 4px;
+    }
+    .field input,
+    .field select,
+    .bank-textarea {
+      width: 100%;
+      background: #07190e;
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 10px;
+      color: #fff;
+      padding: 9px 11px;
+      font-size: 0.92rem;
+    }
+    .field input:focus,
+    .field select:focus,
+    .bank-textarea:focus {
+      outline: none;
+      border-color: var(--gold);
+    }
+
+    .bank-textarea {
+      min-height: 110px;
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.82rem;
+      line-height: 1.4;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .small-btn {
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .small-btn:hover { border-color: var(--gold); background: rgba(255,255,255,0.14); }
+    .small-btn.primary {
+      background: linear-gradient(135deg, #f59e0b, #b45309);
+      color: #07190e;
+      border-color: #fbbf24;
+    }
+    .small-btn.success {
+      background: linear-gradient(135deg, #22c55e, #15803d);
+      color: #fff;
+      border-color: #4ade80;
+    }
+    .small-btn.danger {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.5);
+    }
+
+    .feedback-msg {
+      margin-top: 8px;
+      font-size: 0.86rem;
+      min-height: 1.2em;
+    }
+    .feedback-msg.ok { color: #86efac; }
+    .feedback-msg.err { color: #fca5a5; }
 
     /* РЕЗУЛЬТАТ ГОЛА / СЕЙВА */
     .goal-overlay {
@@ -355,7 +538,10 @@
       <div style="color:var(--gold); font-weight:800; font-size:1.2rem;">VS</div>
       <div class="score-team blue">🔵 СИНИЕ: <span class="score-digits" id="scoreBlue">0</span></div>
     </div>
-    <div id="turnBadge" class="turn-badge red">Выбор команды...</div>
+    <div class="header-actions">
+      <button class="icon-btn" onclick="openBankModal()">⚙️ Вопросы / ИИ</button>
+      <div id="turnBadge" class="turn-badge red">Выбор команды...</div>
+    </div>
   </header>
 
   <main>
@@ -375,6 +561,8 @@
         <button class="start-btn blue" onclick="startMatch('blue')">🔵 СИНИЕ</button>
       </div>
       <button class="start-btn random" onclick="startMatch('random')">🎲 ЖРЕБИЙ (СЛУЧАЙНО)</button>
+      <button class="start-btn ghost" onclick="openBankModal()">⚙️ База вопросов / сгенерировать через ИИ</button>
+      <div class="bank-status-line" id="startBankInfo"></div>
     </div>
   </div>
 
@@ -387,16 +575,74 @@
     </div>
   </div>
 
+  <!-- ОКНО УПРАВЛЕНИЯ БАЗОЙ ВОПРОСОВ И ГЕНЕРАТОРОМ ПРОМТА -->
+  <div class="modal" id="bankModal">
+    <div class="question-box wide">
+      <div class="bank-title">
+        <h2>⚙️ База вопросов и генератор промта для ИИ</h2>
+        <button class="close-x" onclick="closeBankModal()" title="Закрыть">✕</button>
+      </div>
+
+      <div class="bank-section">
+        <h3>1. Сгенерировать промт для любого ИИ (Gemini, ChatGPT и др.)</h3>
+        <div class="form-grid">
+          <div class="field">
+            <label for="pGrade">Класс / уровень</label>
+            <input id="pGrade" type="text" value="8 класс" placeholder="например, 6 класс">
+          </div>
+          <div class="field">
+            <label for="pTopic">Тема урока</label>
+            <input id="pTopic" type="text" value="Информатика и искусственный интеллект" placeholder="например, Алгоритмы и циклы">
+          </div>
+          <div class="field">
+            <label for="pCount">Вопросов на каждый уровень (easy/medium/hard)</label>
+            <input id="pCount" type="number" min="3" max="30" value="10">
+          </div>
+          <div class="field">
+            <label for="pLang">Язык вопросов</label>
+            <select id="pLang">
+              <option value="русском" selected>Русский</option>
+              <option value="казахском">Қазақша</option>
+              <option value="английском">English</option>
+            </select>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="small-btn primary" onclick="copyAiPrompt()">📋 Скопировать промт</button>
+          <button class="small-btn" onclick="previewAiPrompt()">👁 Показать промт</button>
+        </div>
+        <textarea id="promptPreview" class="bank-textarea" style="display:none; margin-top:10px;" readonly></textarea>
+        <div class="feedback-msg" id="promptFeedback"></div>
+      </div>
+
+      <div class="bank-section">
+        <h3>2. Вставить готовый JSON от ИИ (можно вместе с ```json)</h3>
+        <textarea id="jsonInput" class="bank-textarea" placeholder='Вставьте сюда ответ ИИ в формате {"easy": [...], "medium": [...], "hard": [...]}'></textarea>
+        <div class="btn-row">
+          <button class="small-btn success" onclick="applyJsonFromTextarea()">✅ Применить и сохранить</button>
+          <button class="small-btn" onclick="document.getElementById('jsonFileInput').click()">📂 Загрузить .json</button>
+          <button class="small-btn" onclick="downloadQuestionsJson()">💾 Скачать questions.json</button>
+          <button class="small-btn danger" onclick="resetQuestionsToDefault()">↺ Сбросить к стандартным</button>
+          <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none" onchange="importJsonFile(event)">
+        </div>
+        <div class="feedback-msg" id="bankFeedback"></div>
+        <div class="bank-status-line" id="modalBankInfo"></div>
+      </div>
+    </div>
+  </div>
+
   <div class="goal-overlay" id="goalOverlay" onclick="closeGoalOverlay()">
     <div class="goal-title" id="goalTitle">ГОООЛ!</div>
     <p style="font-size:1.5rem; margin-top:20px;">Нажмите в любом месте, чтобы продолжить</p>
   </div>
 
   <script>
-    // База вопросов по уровням
-    const QUESTIONS = {
+    const STORAGE_KEY = "football_quiz_questions_v1";
+
+    // Стандартная встроенная база вопросов
+    const DEFAULT_QUESTIONS = {
       easy: [
-        { q: "Что из этого является устройством ввода?", a: ["Клавиатура", "Монитор", "Принтер", "Процессор"], c: 0 },
+        { q: "Что из этого является устройством ввода?", a: ["Клавиатура", "Монитор", "Принтер", "Колонки"], c: 0 },
         { q: "Как называется мозг компьютера?", a: ["Процессор (ЦП)", "Жесткий диск", "Оперативная память", "Видеокарта"], c: 0 },
         { q: "Какая клавиша стирает символ слева от курсора?", a: ["Backspace", "Delete", "Enter", "Space"], c: 0 }
       ],
@@ -411,6 +657,9 @@
         { q: "Что делает операционная система?", a: ["Управляет ресурсами компьютера", "Создает сайты", "Только открывает игры", "Печатает текст"], c: 0 }
       ]
     };
+
+    let QUESTIONS = loadQuestions();
+    let usedQuestions = { easy: new Set(), medium: new Set(), hard: new Set() };
 
     // 9 игроков Красных и 9 Синих (строго по сетке 7х5)
     // Координаты: col (0..6), row (0..4)
@@ -444,6 +693,213 @@
     let selectedTarget = null;
     let lastQuestionText = "";
     let matchStarted = false;
+
+    function cloneDefaultQuestions() {
+      return JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+    }
+
+    function validateQuestionsObject(obj) {
+      if (!obj || typeof obj !== "object") {
+        throw new Error("JSON должен быть объектом с ключами easy, medium, hard.");
+      }
+      const levels = ["easy", "medium", "hard"];
+      const normalized = {};
+
+      for (const lvl of levels) {
+        if (!Array.isArray(obj[lvl]) || obj[lvl].length === 0) {
+          throw new Error(`Раздел "${lvl}" отсутствует или пуст.`);
+        }
+        normalized[lvl] = obj[lvl].map((item, i) => {
+          if (!item || typeof item.q !== "string" || !item.q.trim()) {
+            throw new Error(`В "${lvl}" (вопрос #${i + 1}) нет текста вопроса "q".`);
+          }
+          if (!Array.isArray(item.a) || item.a.length < 2) {
+            throw new Error(`В "${lvl}" (вопрос #${i + 1}) должно быть минимум 2 варианта в "a".`);
+          }
+          const cIdx = Number(item.c);
+          if (!Number.isInteger(cIdx) || cIdx < 0 || cIdx >= item.a.length) {
+            throw new Error(`В "${lvl}" (вопрос #${i + 1}) неверный индекс правильного ответа "c".`);
+          }
+          return {
+            q: item.q.trim(),
+            a: item.a.map(opt => String(opt)),
+            c: cIdx
+          };
+        });
+      }
+      return normalized;
+    }
+
+    function loadQuestions() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          return validateQuestionsObject(JSON.parse(raw));
+        }
+      } catch (e) {
+        console.warn("Не удалось загрузить базу из localStorage:", e);
+      }
+      return cloneDefaultQuestions();
+    }
+
+    function updateBankInfoLabels() {
+      const e = QUESTIONS.easy.length;
+      const m = QUESTIONS.medium.length;
+      const h = QUESTIONS.hard.length;
+      const total = e + m + h;
+      const isCustom = Boolean(localStorage.getItem(STORAGE_KEY));
+      const text = `Загружено вопросов: ${total} (easy: ${e}, medium: ${m}, hard: ${h})${isCustom ? " • своя база" : " • стандартная база"}`;
+      const startInfo = document.getElementById("startBankInfo");
+      const modalInfo = document.getElementById("modalBankInfo");
+      if (startInfo) startInfo.textContent = text;
+      if (modalInfo) modalInfo.textContent = text;
+    }
+
+    function resetUsedQuestions() {
+      usedQuestions = { easy: new Set(), medium: new Set(), hard: new Set() };
+    }
+
+    function openBankModal() {
+      updateBankInfoLabels();
+      document.getElementById("promptFeedback").textContent = "";
+      document.getElementById("bankFeedback").textContent = "";
+      document.getElementById("bankModal").classList.add("open");
+    }
+
+    function closeBankModal() {
+      document.getElementById("bankModal").classList.remove("open");
+    }
+
+    function buildAiPrompt() {
+      const grade = document.getElementById("pGrade").value.trim() || "8 класс";
+      const topic = document.getElementById("pTopic").value.trim() || "Информатика";
+      const count = Math.max(3, Math.min(30, parseInt(document.getElementById("pCount").value, 10) || 10));
+      const lang = document.getElementById("pLang").value;
+
+      return `Составь базу вопросов для школьной игры-викторины "Футбол Знаний" на ${lang} языке.
+Класс/уровень: ${grade}
+Тема: ${topic}
+Количество вопросов: по ${count} вопросов в каждом уровне сложности ("easy", "medium", "hard").
+
+Требования:
+- Верни ТОЛЬКО валидный JSON без пояснений, без комментариев и без лишнего текста.
+- В каждом вопросе ровно 4 варианта ответа в массиве "a".
+- Поле "c" — индекс правильного ответа (0, 1, 2 или 3). Распределяй правильные ответы случайно по разным индексам.
+- Уровень "easy" — базовые факты и термины; "medium" — понимание и применение; "hard" — сложные вопросы для удара по воротам и сейва вратаря.
+- Формат строго такой:
+{
+  "easy": [
+    { "q": "Текст вопроса?", "a": ["Вариант 1", "Вариант 2", "Вариант 3", "Вариант 4"], "c": 0 }
+  ],
+  "medium": [
+    { "q": "Текст вопроса?", "a": ["Вариант 1", "Вариант 2", "Вариант 3", "Вариант 4"], "c": 2 }
+  ],
+  "hard": [
+    { "q": "Текст вопроса?", "a": ["Вариант 1", "Вариант 2", "Вариант 3", "Вариант 4"], "c": 1 }
+  ]
+}`;
+    }
+
+    async function copyAiPrompt() {
+      const prompt = buildAiPrompt();
+      const preview = document.getElementById("promptPreview");
+      const fb = document.getElementById("promptFeedback");
+      preview.value = prompt;
+
+      try {
+        await navigator.clipboard.writeText(prompt);
+        fb.className = "feedback-msg ok";
+        fb.textContent = "✅ Промт скопирован! Вставь его в ИИ и скопируй ответ в поле ниже.";
+      } catch (e) {
+        preview.style.display = "block";
+        preview.select();
+        fb.className = "feedback-msg ok";
+        fb.textContent = "Промт показан ниже — выдели и скопируй его (Ctrl+C).";
+      }
+    }
+
+    function previewAiPrompt() {
+      const preview = document.getElementById("promptPreview");
+      preview.value = buildAiPrompt();
+      preview.style.display = preview.style.display === "none" ? "block" : "none";
+    }
+
+    function extractJsonString(rawText) {
+      let text = rawText.trim();
+      const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+      if (fenced && fenced[1]) {
+        text = fenced[1].trim();
+      }
+      const firstBrace = text.indexOf("{");
+      const lastBrace = text.lastIndexOf("}");
+      if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+        text = text.slice(firstBrace, lastBrace + 1);
+      }
+      return text;
+    }
+
+    function applyJsonText(rawText) {
+      const fb = document.getElementById("bankFeedback");
+      if (!rawText.trim()) {
+        fb.className = "feedback-msg err";
+        fb.textContent = "Сначала вставь JSON-ответ от ИИ.";
+        return;
+      }
+
+      try {
+        const clean = extractJsonString(rawText);
+        const parsed = JSON.parse(clean);
+        const validated = validateQuestionsObject(parsed);
+        QUESTIONS = validated;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(validated));
+        resetUsedQuestions();
+        updateBankInfoLabels();
+        fb.className = "feedback-msg ok";
+        fb.textContent = `✅ База применена и сохранена! (easy: ${validated.easy.length}, medium: ${validated.medium.length}, hard: ${validated.hard.length})`;
+      } catch (e) {
+        fb.className = "feedback-msg err";
+        fb.textContent = `Ошибка: ${e.message}`;
+      }
+    }
+
+    function applyJsonFromTextarea() {
+      applyJsonText(document.getElementById("jsonInput").value);
+    }
+
+    function importJsonFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const text = String(reader.result || "");
+        document.getElementById("jsonInput").value = text;
+        applyJsonText(text);
+      };
+      reader.readAsText(file, "utf-8");
+      event.target.value = "";
+    }
+
+    function downloadQuestionsJson() {
+      const blob = new Blob([JSON.stringify(QUESTIONS, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "questions.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function resetQuestionsToDefault() {
+      localStorage.removeItem(STORAGE_KEY);
+      QUESTIONS = cloneDefaultQuestions();
+      resetUsedQuestions();
+      updateBankInfoLabels();
+      const fb = document.getElementById("bankFeedback");
+      fb.className = "feedback-msg ok";
+      fb.textContent = "↺ Возвращена стандартная база вопросов.";
+    }
 
     // Звук удара по мячу
     function playKickSound() {
@@ -499,6 +955,7 @@
         }
       }
       updateBallPosition();
+      updateBankInfoLabels();
     }
 
     function updateBallPosition() {
@@ -506,18 +963,15 @@
       const ball = document.getElementById("ball");
       const w = stadium.clientWidth / 7;
       const h = stadium.clientHeight / 5;
-      const halfBall = 22; // половина ширины/высоты мяча (44px / 2)
+      const halfBall = 22;
 
-      // Проверяем, есть ли игрок в клетке с мячом
       const player = PLAYERS.find(p => p.col === ballPos.col && p.row === ballPos.row);
 
       let offsetX = w / 2;
       let offsetY = h / 2;
 
       if (player) {
-        // Внизу клетки, на уровне ног игрока
         offsetY = h * 0.75;
-        // Красные атакуют вправо (правый нижний угол), синие — влево (левый нижний угол)
         offsetX = player.team === "red" ? w * 0.72 : w * 0.28;
       }
 
@@ -528,7 +982,6 @@
       ball.style.top = `${top}px`;
     }
 
-    // Подсветка доступных пасов и удара по воротам
     function highlightPlayableCells() {
       if (!matchStarted) return;
 
@@ -539,11 +992,11 @@
 
       const forwardDir = currentTurn === "red" ? 1 : -1;
       const adj = [
-        { dc: forwardDir, dr: 0 },  // прямо вперёд (в том числе удар по воротам)
-        { dc: forwardDir, dr: -1 }, // вперёд-вверх
-        { dc: forwardDir, dr: 1 },  // вперёд-вниз
-        { dc: 0, dr: -1 },          // вверх (поперёк)
-        { dc: 0, dr: 1 }            // вниз (поперёк)
+        { dc: forwardDir, dr: 0 },
+        { dc: forwardDir, dr: -1 },
+        { dc: forwardDir, dr: 1 },
+        { dc: 0, dr: -1 },
+        { dc: 0, dr: 1 }
       ];
 
       adj.forEach(offset => {
@@ -567,11 +1020,63 @@
       });
     }
 
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
     function pickQuestion(level, excludeText = "") {
       const pool = QUESTIONS[level];
-      const filtered = excludeText ? pool.filter(item => item.q !== excludeText) : pool;
-      const source = filtered.length > 0 ? filtered : pool;
-      return source[Math.floor(Math.random() * source.length)];
+      const used = usedQuestions[level];
+
+      let available = pool.filter((item, idx) => !used.has(idx) && item.q !== excludeText);
+      if (available.length === 0) {
+        used.clear();
+        available = pool.filter(item => item.q !== excludeText);
+        if (available.length === 0) {
+          available = pool;
+        }
+      }
+
+      const chosen = available[Math.floor(Math.random() * available.length)];
+      const chosenIndex = pool.indexOf(chosen);
+      if (chosenIndex !== -1) used.add(chosenIndex);
+      return chosen;
+    }
+
+    function renderOptions(qData, onSelect) {
+      const grid = document.getElementById("optionsGrid");
+      grid.innerHTML = "";
+
+      const shuffled = shuffleArray(
+        qData.a.map((text, idx) => ({ text, isCorrect: idx === qData.c }))
+      );
+
+      shuffled.forEach(opt => {
+        const btn = document.createElement("button");
+        btn.className = "option-btn";
+        btn.textContent = opt.text;
+        btn.onclick = () => {
+          const allBtns = grid.querySelectorAll(".option-btn");
+          allBtns.forEach(b => (b.disabled = true));
+
+          if (opt.isCorrect) {
+            btn.classList.add("correct");
+          } else {
+            btn.classList.add("wrong");
+            allBtns.forEach((b, i) => {
+              if (shuffled[i].isCorrect) b.classList.add("correct");
+            });
+          }
+
+          setTimeout(() => onSelect(opt.isCorrect), 550);
+        };
+        grid.appendChild(btn);
+      });
     }
 
     function onCellClick(col, row, player) {
@@ -591,17 +1096,7 @@
         : `Пас на игрока №${player.num} (${level.toUpperCase()})`;
       document.getElementById("qText").textContent = qData.q;
 
-      const grid = document.getElementById("optionsGrid");
-      grid.innerHTML = "";
-
-      qData.a.forEach((opt, idx) => {
-        const btn = document.createElement("button");
-        btn.className = "option-btn";
-        btn.textContent = opt;
-        btn.onclick = () => handleAnswer(idx === qData.c, isGoalStrike);
-        grid.appendChild(btn);
-      });
-
+      renderOptions(qData, isCorrect => handleAnswer(isCorrect, isGoalStrike));
       document.getElementById("qModal").classList.add("open");
     }
 
@@ -614,17 +1109,7 @@
       document.getElementById("qHeader").textContent = `🧤 СЕЙВ ВРАТАРЯ ${defenderName}! ОТВЕЧАЕТ ВРАТАРЬ`;
       document.getElementById("qText").textContent = qData.q;
 
-      const grid = document.getElementById("optionsGrid");
-      grid.innerHTML = "";
-
-      qData.a.forEach((opt, idx) => {
-        const btn = document.createElement("button");
-        btn.className = "option-btn";
-        btn.textContent = opt;
-        btn.onclick = () => handleSaveAnswer(idx === qData.c);
-        grid.appendChild(btn);
-      });
-
+      renderOptions(qData, isSaved => handleSaveAnswer(isSaved));
       document.getElementById("qModal").classList.add("open");
     }
 
@@ -637,12 +1122,10 @@
         updateBallPosition();
 
         if (isGoalStrike) {
-          // Мяч летит в ворота — даём вратарю шанс отбить
           setTimeout(openSaveModal, 600);
           return;
         }
       } else {
-        // ПЕРЕХВАТ: мяч отскакивает к ближайшему сопернику
         const opponents = PLAYERS.filter(p => p.team !== currentTurn);
         let closest = opponents[0];
         let minDist = 999;
@@ -668,19 +1151,17 @@
       document.getElementById("qModal").classList.remove("open");
 
       if (isSaved) {
-        // Вратарь ответил верно — отбил мяч, ход переходит к его команде
         showGoalOverlay("СЕЙВ ВРАТАРЯ! 🧤");
         currentTurn = currentTurn === "red" ? "blue" : "red";
         updateTurnBadge();
         setTimeout(highlightPlayableCells, 1200);
       } else {
-        // Вратарь ошибся — гол! Право следующего хода переходит к пропустившей команде
         showGoalOverlay("ГОООЛ! ⚽");
         scores[currentTurn]++;
         document.getElementById(`score${currentTurn.charAt(0).toUpperCase() + currentTurn.slice(1)}`).textContent = scores[currentTurn];
         currentTurn = currentTurn === "red" ? "blue" : "red";
         updateTurnBadge();
-        ballPos = { col: 3, row: 2 }; // Сброс в центр поля
+        ballPos = { col: 3, row: 2 };
         setTimeout(() => {
           updateBallPosition();
           highlightPlayableCells();
