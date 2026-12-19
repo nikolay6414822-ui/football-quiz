@@ -826,15 +826,31 @@
 
     function extractJsonString(rawText) {
       let text = rawText.trim();
+
+      // Убираем обёртку ```json ... ```
       const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
       if (fenced && fenced[1]) {
         text = fenced[1].trim();
       }
+
+      // Декодируем HTML-сущности (&#x20;, &nbsp;, &quot; и т.д.)
+      const decoder = document.createElement("textarea");
+      decoder.innerHTML = text;
+      text = decoder.value;
+
+      // Убираем неразрывные пробелы и обратные слэши в конце строк (Markdown-переносы)
+      text = text
+        .replace(/\u00A0/g, " ")
+        .replace(/\\+\s*$/gm, "")
+        .replace(/\\\r?\n/g, "\n");
+
+      // Вырезаем только объект { ... }
       const firstBrace = text.indexOf("{");
       const lastBrace = text.lastIndexOf("}");
       if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
         text = text.slice(firstBrace, lastBrace + 1);
       }
+
       return text;
     }
 
