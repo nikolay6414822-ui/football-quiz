@@ -216,7 +216,7 @@
       transition: transform 0.8s cubic-bezier(0.25, 1, 0.5, 1), left 0.8s cubic-bezier(0.25, 1, 0.5, 1), top 0.8s cubic-bezier(0.25, 1, 0.5, 1);
     }
 
-    /* МОДАЛЬНОЕ ОКНО ВОПРОСА */
+    /* МОДАЛЬНОЕ ОКНО ВОПРОСА И СТАРТА */
     .modal {
       position: fixed;
       inset: 0;
@@ -286,6 +286,36 @@
       transform: translateY(-1px);
     }
 
+    .start-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .start-btn {
+      padding: 16px 20px;
+      border-radius: 16px;
+      border: 2px solid rgba(255,255,255,0.2);
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #fff;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.2s, border-color 0.2s;
+    }
+    .start-btn:hover {
+      transform: translateY(-2px);
+      border-color: var(--gold);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+    }
+    .start-btn.red { background: linear-gradient(135deg, #ef4444, #b91c1c); }
+    .start-btn.blue { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
+    .start-btn.random {
+      width: 100%;
+      background: linear-gradient(135deg, #f59e0b, #b45309);
+      color: #07190e;
+    }
+
     /* РЕЗУЛЬТАТ ГОЛА / СЕЙВА */
     .goal-overlay {
       position: fixed;
@@ -325,7 +355,7 @@
       <div style="color:var(--gold); font-weight:800; font-size:1.2rem;">VS</div>
       <div class="score-team blue">🔵 СИНИЕ: <span class="score-digits" id="scoreBlue">0</span></div>
     </div>
-    <div id="turnBadge" class="turn-badge red">Ход: КРАСНЫЕ 🔴</div>
+    <div id="turnBadge" class="turn-badge red">Выбор команды...</div>
   </header>
 
   <main>
@@ -335,6 +365,20 @@
     </div>
   </main>
 
+  <!-- СТАРТОВЫЙ ВЫБОР КОМАНДЫ -->
+  <div class="modal open" id="startModal">
+    <div class="question-box">
+      <div class="q-header">⚽ Начало матча</div>
+      <div class="q-text">Кто начинает игру с центра поля?</div>
+      <div class="start-buttons">
+        <button class="start-btn red" onclick="startMatch('red')">🔴 КРАСНЫЕ</button>
+        <button class="start-btn blue" onclick="startMatch('blue')">🔵 СИНИЕ</button>
+      </div>
+      <button class="start-btn random" onclick="startMatch('random')">🎲 ЖРЕБИЙ (СЛУЧАЙНО)</button>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО ВОПРОСА -->
   <div class="modal" id="qModal">
     <div class="question-box">
       <div class="q-header" id="qHeader">Вопрос на пас</div>
@@ -399,6 +443,7 @@
     let ballPos = { col: 3, row: 2 }; // Старт в центре поля (3, 2)
     let selectedTarget = null;
     let lastQuestionText = "";
+    let matchStarted = false;
 
     // Звук удара по мячу
     function playKickSound() {
@@ -414,6 +459,20 @@
       gain.connect(ctx.destination);
       osc.start();
       osc.stop(ctx.currentTime + 0.17);
+    }
+
+    function startMatch(choice) {
+      if (choice === "random") {
+        currentTurn = Math.random() < 0.5 ? "red" : "blue";
+      } else {
+        currentTurn = choice;
+      }
+
+      matchStarted = true;
+      document.getElementById("startModal").classList.remove("open");
+      updateTurnBadge();
+      updateBallPosition();
+      highlightPlayableCells();
     }
 
     function initGrid() {
@@ -440,7 +499,6 @@
         }
       }
       updateBallPosition();
-      highlightPlayableCells();
     }
 
     function updateBallPosition() {
@@ -472,6 +530,8 @@
 
     // Подсветка доступных пасов и удара по воротам
     function highlightPlayableCells() {
+      if (!matchStarted) return;
+
       document.querySelectorAll(".cell").forEach(cell => {
         cell.classList.remove("playable");
         cell.onclick = null;
@@ -614,10 +674,12 @@
         updateTurnBadge();
         setTimeout(highlightPlayableCells, 1200);
       } else {
-        // Вратарь ошибся — гол!
+        // Вратарь ошибся — гол! Право следующего хода переходит к пропустившей команде
         showGoalOverlay("ГОООЛ! ⚽");
         scores[currentTurn]++;
         document.getElementById(`score${currentTurn.charAt(0).toUpperCase() + currentTurn.slice(1)}`).textContent = scores[currentTurn];
+        currentTurn = currentTurn === "red" ? "blue" : "red";
+        updateTurnBadge();
         ballPos = { col: 3, row: 2 }; // Сброс в центр поля
         setTimeout(() => {
           updateBallPosition();
