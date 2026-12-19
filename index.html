@@ -441,13 +441,28 @@
       const ball = document.getElementById("ball");
       const w = stadium.clientWidth / 7;
       const h = stadium.clientHeight / 5;
+      const halfBall = 22; // половина ширины/высоты мяча (44px / 2)
 
-      const left = ballPos.col * w + w / 2 - 22;
-      const top = ballPos.row * h + h / 2 - 22;
+      // Проверяем, есть ли игрок в клетке с мячом
+      const player = PLAYERS.find(p => p.col === ballPos.col && p.row === ballPos.row);
+
+      let offsetX = w / 2;
+      let offsetY = h / 2;
+
+      if (player) {
+        // Внизу клетки, на уровне ног игрока
+        offsetY = h * 0.75;
+        // Красные атакуют вправо (правый нижний угол), синие — влево (левый нижний угол)
+        offsetX = player.team === "red" ? w * 0.72 : w * 0.28;
+      }
+
+      const left = ballPos.col * w + offsetX - halfBall;
+      const top = ballPos.row * h + offsetY - halfBall;
 
       ball.style.left = `${left}px`;
       ball.style.top = `${top}px`;
     }
+
 
     // Подсветка доступных пасов
     function highlightPlayableCells() {
